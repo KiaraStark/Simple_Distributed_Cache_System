@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - cache-network
+
+  cache-server1:
+    build:
+      context: ./ServiceServer
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:9527:9000"
+    environment:
+      - node.addresses=127.0.0.1:9527,127.0.0.1:9528,127.0.0.1:9529
+      - node.id=1
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - cache-network
+
+  cache-server2:
+    build:
+      context: ./ServiceServer
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:9528:9000"
+    environment:
+      - node.addresses=127.0.0.1:9527,127.0.0.1:9528,127.0.0.1:9529
+      - node.id=2
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - cache-network
+
+  cache-server3:
+    build:
+      context: ./ServiceServer
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:9529:9000"
+    environment:
+      - node.addresses=127.0.0.1:9527,127.0.0.1:9528,127.0.0.1:9529
+      - node.id=3
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - cache-network
+
+  tester:
+    build:
+      context: .
+      dockerfile: test-script/Dockerfile
+    depends_on:
+      - cache-server1
+      - cache-server2
+      - cache-server3
+    network_mode: host
+    volumes:
+      - ./test-script:/app
+
+networks:
+  cache-network:
+    driver: bridge
